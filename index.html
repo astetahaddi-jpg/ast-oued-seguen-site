@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#183b35">
-<meta name="description" content="الموقع الرسمي لنادي AST OUED SEGUEN للجودو بوادي سقان، ميلة">
+<meta name="description" content="الموقع الرسمي لجمعية التحدي وادي سقان - فرع الجودو، ميلة، الجزائر">
 <title>AST OUED SEGUEN | نادي الجودو</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -170,6 +170,262 @@ footer small{color:#b9cbc3}
 .floating-admin:hover{background:#08745f}
 .floating-admin .admin-icon{font-size:18px}
 
+/* =====================================
+   UPCOMING EVENT - PROMOTIONAL DESIGN
+===================================== */
+
+.event-nav-link{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:#08745f!important;
+  font-weight:900;
+}
+
+.event-promo{
+  position:relative;
+  overflow:hidden;
+  padding:65px 0;
+  color:#fff;
+  background:
+    radial-gradient(circle at 5% 10%,#00b98d35,transparent 32%),
+    radial-gradient(circle at 95% 90%,#e9b94a22,transparent 35%),
+    linear-gradient(135deg,#102b27 0%,#183b35 55%,#102a26 100%);
+}
+
+.event-promo::before{
+  content:"JUDO";
+  position:absolute;
+  left:-35px;
+  top:10px;
+  font-size:clamp(100px,20vw,240px);
+  font-weight:900;
+  letter-spacing:10px;
+  color:#ffffff08;
+  transform:rotate(-12deg);
+  pointer-events:none;
+}
+
+.event-promo .container{
+  position:relative;
+  z-index:1;
+}
+
+.event-topline{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:25px;
+}
+
+.event-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 15px;
+  border:1px solid #ffffff35;
+  border-radius:30px;
+  color:#d5fff0;
+  background:#ffffff10;
+  font-size:13px;
+  font-weight:900;
+}
+
+.event-season{
+  color:#f5d58b;
+  font-size:13px;
+  font-weight:900;
+  letter-spacing:1px;
+}
+
+.event-layout{
+  display:grid;
+  grid-template-columns:1fr .95fr;
+  align-items:center;
+  gap:38px;
+}
+
+.event-copy{min-width:0}
+
+.event-eyebrow{
+  display:inline-block;
+  color:#68e3bd;
+  font-size:15px;
+  font-weight:900;
+  margin-bottom:8px;
+}
+
+.event-title{
+  color:#fff;
+  font-size:clamp(32px,5vw,55px);
+  line-height:1.35;
+  font-weight:900;
+  margin:0 0 15px;
+}
+
+.event-title span{
+  display:block;
+  color:#f3cb70;
+}
+
+.event-description{
+  color:#d2e4dc;
+  font-size:16px;
+  line-height:2;
+  max-width:540px;
+  margin:0 0 22px;
+}
+
+.event-highlight{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  padding:15px;
+  border-right:4px solid #f3cb70;
+  background:#ffffff0d;
+  border-radius:12px;
+  margin:20px 0;
+}
+
+.event-highlight-icon{
+  font-size:30px;
+  flex-shrink:0;
+}
+
+.event-highlight strong{
+  display:block;
+  color:#ffe4a6;
+  font-size:17px;
+}
+
+.event-highlight small{
+  display:block;
+  color:#c7d9d1;
+  font-size:12px;
+}
+
+.event-facts{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:11px;
+  margin:22px 0;
+}
+
+.event-fact{
+  padding:13px;
+  border:1px solid #ffffff24;
+  border-radius:13px;
+  background:#ffffff0b;
+}
+
+.event-fact small{
+  display:block;
+  color:#a9c5b9;
+  font-size:12px;
+  margin-bottom:3px;
+}
+
+.event-fact strong{
+  display:block;
+  color:#fff;
+  font-size:15px;
+}
+
+.event-categories{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:15px 0 25px;
+}
+
+.event-category{
+  display:inline-flex;
+  padding:7px 12px;
+  border-radius:30px;
+  background:#dff4eb;
+  color:#075d49;
+  font-size:12px;
+  font-weight:900;
+}
+
+.event-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+}
+
+.event-cta{
+  background:#eec86f;
+  color:#183b35;
+  padding:13px 21px;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:900;
+  box-shadow:0 7px 20px #0003;
+}
+
+.event-cta:hover{background:#ffdc8a}
+
+.event-secondary{
+  border:1px solid #ffffff55;
+  color:#fff;
+  background:#ffffff0c;
+  padding:13px 18px;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:800;
+}
+
+.event-visual{
+  position:relative;
+  min-width:0;
+}
+
+.event-image-frame{
+  position:relative;
+  padding:10px;
+  background:linear-gradient(135deg,#f4d27e,#009879,#f4d27e);
+  border-radius:23px;
+  box-shadow:0 20px 50px #0005;
+  transform:rotate(-1deg);
+}
+
+.event-image-frame img{
+  display:block;
+  width:100%;
+  height:auto;
+  max-height:600px;
+  object-fit:contain;
+  border-radius:16px;
+  background:#fff;
+}
+
+.event-image-caption{
+  position:absolute;
+  bottom:22px;
+  right:22px;
+  left:22px;
+  padding:12px 15px;
+  border-radius:12px;
+  color:white;
+  background:#102b27df;
+  backdrop-filter:blur(8px);
+  font-size:13px;
+  font-weight:900;
+  text-align:center;
+}
+
+.event-bottom-note{
+  margin-top:38px;
+  padding-top:18px;
+  border-top:1px solid #ffffff24;
+  color:#b9d0c6;
+  text-align:center;
+  font-size:12px;
+}
+
 @media(max-width:850px){
  .hero-grid,.form-layout{grid-template-columns:1fr}
  .hero-grid{gap:25px}
@@ -179,6 +435,19 @@ footer small{color:#b9cbc3}
  .form-intro{position:static}
  .nav{padding:12px 0;flex-wrap:wrap;justify-content:center}
  .links{gap:10px;flex-wrap:wrap}
+
+ .event-layout{
+   grid-template-columns:1fr;
+   gap:30px;
+ }
+ .event-copy{order:1}
+ .event-visual{
+   order:2;
+   width:100%;
+   max-width:620px;
+   margin:auto;
+ }
+ .event-description{max-width:none}
 }
 
 @media(max-width:560px){
@@ -199,6 +468,24 @@ footer small{color:#b9cbc3}
  .hero-team-photo{max-height:none;width:100%;object-fit:contain;border-radius:14px}
  .hero-card h2{font-size:18px;margin-top:13px}
  .floating-admin{left:10px;bottom:10px;padding:10px 13px;font-size:13px}
+
+ .event-promo{padding:42px 0}
+ .event-title{font-size:34px}
+ .event-description{font-size:14px}
+ .event-topline{
+   align-items:flex-start;
+   flex-direction:column;
+ }
+ .event-facts{gap:8px}
+ .event-fact{padding:11px}
+ .event-fact strong{font-size:13px}
+ .event-image-frame{
+   padding:7px;
+   border-radius:17px;
+ }
+ .event-image-frame img{border-radius:11px}
+ .event-actions{flex-direction:column}
+ .event-actions a{width:100%}
 }
 </style>
 </head>
@@ -225,6 +512,7 @@ footer small{color:#b9cbc3}
     <nav class="links" aria-label="القائمة الرئيسية">
       <a href="#home">الرئيسية</a>
       <a href="#about">عن النادي</a>
+      <a href="#upcoming-event" class="event-nav-link">🔥 المسابقة القادمة</a>
       <a href="#schedule">التوقيت</a>
       <a href="#register">التسجيل</a>
       <a class="parent-link" href="parents.html">👨‍👩‍👧 فضاء الأولياء</a>
@@ -241,6 +529,7 @@ footer small{color:#b9cbc3}
 </a>
 
 <main>
+
 <section class="hero" id="home">
   <div class="container hero-grid">
     <div>
@@ -267,6 +556,107 @@ footer small{color:#b9cbc3}
     </div>
   </div>
 </section>
+
+<!-- UPCOMING EVENT PROMOTION -->
+<section class="event-promo" id="upcoming-event">
+  <div class="container">
+
+    <div class="event-topline">
+      <span class="event-kicker">🔥 حدث رياضي خاص بالأطفال</span>
+      <span class="event-season">SEASON 2026 / 2027</span>
+    </div>
+
+    <div class="event-layout">
+
+      <div class="event-copy">
+
+        <span class="event-eyebrow">
+          جمعية التحدي وادي سقان – فرع الجودو
+        </span>
+
+        <h2 class="event-title">
+          اكتشفوا قدرات
+          <span>أبطال المستقبل!</span>
+        </h2>
+
+        <p class="event-description">
+          تجربة رياضية مليئة بالحركة والتحدي والمرح!
+          مسابقة المهارات الحركية للأطفال، حيث يكتشف الصغار
+          قدراتهم ويطورون التوازن والتنسيق والسرعة من خلال
+          أنشطة رياضية ممتعة وتحديات حركية متنوعة.
+        </p>
+
+        <div class="event-highlight">
+          <span class="event-highlight-icon">🏅</span>
+          <div>
+            <strong>مسابقة المهارات الحركية للأطفال</strong>
+            <small>الحركة · التوازن · التنسيق · روح التحدي</small>
+          </div>
+        </div>
+
+        <div class="event-facts">
+
+          <div class="event-fact">
+            <small>📅 موعد المسابقة</small>
+            <strong>ديسمبر 2026</strong>
+          </div>
+
+          <div class="event-fact">
+            <small>🏆 الموسم الرياضي</small>
+            <strong>2026 / 2027</strong>
+          </div>
+
+        </div>
+
+        <div>
+          <strong style="color:#f5d58b;font-size:14px">
+            الفئات العمرية المستهدفة
+          </strong>
+
+          <div class="event-categories">
+            <span class="event-category">مواليد 2018 / 2019</span>
+            <span class="event-category">مواليد 2020 / 2021</span>
+          </div>
+        </div>
+
+        <div class="event-actions">
+          <a class="btn event-cta" href="#event-details">
+            اكتشف تفاصيل المسابقة ←
+          </a>
+
+          <a class="btn event-secondary" href="#about">
+            تعرف على النادي
+          </a>
+        </div>
+
+      </div>
+
+      <div class="event-visual">
+        <div class="event-image-frame">
+
+          <img
+            src="./assets/event-poster1.png"
+            alt="الإعلان عن مسابقة المهارات الحركية للأطفال"
+            loading="lazy"
+          >
+
+          <div class="event-image-caption">
+            تحديات حركية · متعة · اكتشاف المواهب
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <div class="event-bottom-note">
+      AST OUED SEGUEN · جمعية التحدي وادي سقان – فرع الجودو
+    </div>
+
+  </div>
+</section>
+
+<div id="event-details"></div>
 
 <section id="about">
   <div class="container">
@@ -405,6 +795,7 @@ footer small{color:#b9cbc3}
     </div>
   </div>
 </section>
+
 </main>
 
 <footer>
@@ -520,5 +911,6 @@ footer small{color:#b9cbc3}
   });
 })();
 </script>
+
 </body>
 </html>
