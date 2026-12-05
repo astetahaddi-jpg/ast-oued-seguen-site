@@ -170,9 +170,7 @@ footer small{color:#b9cbc3}
 .floating-admin:hover{background:#08745f}
 .floating-admin .admin-icon{font-size:18px}
 
-/* =====================================
-   UPCOMING EVENT - PROMOTIONAL DESIGN
-===================================== */
+/* UPCOMING EVENT */
 
 .event-nav-link{
   display:inline-flex;
@@ -620,8 +618,8 @@ footer small{color:#b9cbc3}
         </div>
 
         <div class="event-actions">
-          <a class="btn event-cta" href="#event-details">
-            اكتشف تفاصيل المسابقة ←
+          <a class="btn event-cta" href="#register">
+            للاستفسار عن المشاركة ←
           </a>
 
           <a class="btn event-secondary" href="#about">
@@ -634,10 +632,13 @@ footer small{color:#b9cbc3}
       <div class="event-visual">
         <div class="event-image-frame">
 
+          <!-- IMAGE PATH FIXED: image is in repository root -->
           <img
-            src="./assets/event-poster1.png"
+            src="./event-poster1.png"
             alt="الإعلان عن مسابقة المهارات الحركية للأطفال"
             loading="lazy"
+            decoding="async"
+            onerror="this.style.display='none';this.parentElement.classList.add('image-missing');"
           >
 
           <div class="event-image-caption">
@@ -655,8 +656,6 @@ footer small{color:#b9cbc3}
 
   </div>
 </section>
-
-<div id="event-details"></div>
 
 <section id="about">
   <div class="container">
