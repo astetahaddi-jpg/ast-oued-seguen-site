@@ -1262,7 +1262,6 @@ function renderInsurance(){
   const record=insuranceRecord(a.id,season);
   return record&&String(record.status).toLowerCase()==='paid';
  });
- const list=paidAthletes.filter(a=>[a.full_name,a.guardian_name,a.birth_place].join(' ').toLowerCase().includes(q));
  const paidCount=paidAthletes.length,dueCount=Math.max(0,athletes.length-paidCount);
  const paidAmount=paidCount*INSURANCE_FEE,dueAmount=dueCount*INSURANCE_FEE,total=athletes.length*INSURANCE_FEE;
  const percent=total?Math.round(paidAmount/total*100):0;
@@ -1271,11 +1270,14 @@ function renderInsurance(){
  <div class="analysis-card"><span>التأمينات المستحقة</span><strong>${money(dueAmount)}</strong><small>${dueCount} رياضي</small></div>
  <div class="analysis-card"><span>إجمالي التأمينات</span><strong>${money(total)}</strong><small>${athletes.length} رياضي</small></div>
  <div class="analysis-card"><span>نسبة التحصيل</span><strong>${percent}%</strong><small>من إجمالي المستحقات</small></div>`;
- $('insuranceTable').innerHTML=table(['الاسم','اللقب','تاريخ ومكان الازدياد','اسم الولي','الإجراء'],
+ const list=athletes.filter(a=>[a.full_name,a.guardian_name,a.birth_place].join(' ').toLowerCase().includes(q));
+ $('insuranceTable').innerHTML=table(['الاسم','اللقب','تاريخ ومكان الازدياد','اسم الولي','حالة التأمين','الإجراء'],
  list.map(a=>{
   const parts=String(a.full_name||'').trim().split(/\s+/),firstName=parts.shift()||'—',lastName=parts.join(' ')||'—';
   const birthInfo=[a.date_of_birth||'',a.birth_place||''].filter(Boolean).join(' - ')||'—';
-  return `<tr><td>${esc(firstName)}</td><td>${esc(lastName)}</td><td>${esc(birthInfo)}</td><td>${esc(a.guardian_name||'—')}</td><td><button class="smallbtn" data-insurance-edit="${esc(a.id)}">تعديل المعلومات</button></td></tr>`;
+  const record=insuranceRecord(a.id,season),insured=record&&String(record.status).toLowerCase()==='paid';
+  const statusButton=`<button class="smallbtn ${insured?'success':'danger'}" data-insurance-toggle="${esc(a.id)}" data-season="${season}">${insured?'مؤمن':'غير مؤمن'}</button>`;
+  return `<tr><td>${esc(firstName)}</td><td>${esc(lastName)}</td><td>${esc(birthInfo)}</td><td>${esc(a.guardian_name||'—')}</td><td>${statusButton}</td><td><button class="smallbtn" data-insurance-edit="${esc(a.id)}">تعديل المعلومات</button></td></tr>`;
  }));
 }
 function openInsuranceEditModal(id){
