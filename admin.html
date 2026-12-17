@@ -1276,7 +1276,7 @@ function renderInsurance(){
   const parts=String(a.full_name||'').trim().split(/\s+/),firstName=parts.shift()||'—',lastName=parts.join(' ')||'—';
   const birthInfo=[a.date_of_birth||'',a.birth_place||''].filter(Boolean).join(' - ')||'—';
   const record=insuranceRecord(a.id,season),insured=record&&String(record.status).toLowerCase()==='paid';
-  const statusButton=`<button class="smallbtn ${insured?'success':'danger'}" data-insurance-toggle="${esc(a.id)}" data-season="${season}">${insured?'مؤمن':'غير مؤمن'}</button>`;
+  const statusButton=`<button class="smallbtn ${insured?'success':'danger'}" data-insurance-toggle="${esc(a.id)}" data-season="${season}">${insured?'مدفوع':'غير مدفوع'}</button>`;
   return `<tr><td>${esc(firstName)}</td><td>${esc(lastName)}</td><td>${esc(birthInfo)}</td><td>${esc(a.guardian_name||'—')}</td><td>${statusButton}</td><td><button class="smallbtn" data-insurance-edit="${esc(a.id)}">تعديل المعلومات</button></td></tr>`;
  }));
 }
