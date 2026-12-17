@@ -266,6 +266,12 @@ tr:last-child td{border-bottom:0}
 <div class="grid">
 <div><label>الموسم الرياضي</label><select id="subscriptionSeason"></select></div>
 <div><label>مبلغ الاشتراك الشهري (دج)</label><input id="monthlyAmount" type="number" value="1000" disabled></div>
+<div><label>إحصائيات شهر</label><select id="subscriptionStatsMonth"></select></div>
+</div>
+<div class="stats" id="subscriptionMonthStats">
+<div class="stat"><span>عدد الرياضيين</span><strong id="subscriptionMonthTotal">—</strong></div>
+<div class="stat"><span>دفعوا اشتراك الشهر</span><strong id="subscriptionMonthPaid">—</strong></div>
+<div class="stat"><span>لم يدفعوا اشتراك الشهر</span><strong id="subscriptionMonthUnpaid">—</strong></div>
 </div>
 <div class="toolbar">
 <input id="subscriptionSearch" placeholder="بحث عن رياضي">
@@ -1321,6 +1327,12 @@ function findSubscription(athleteId,season,month){
 function renderSubscriptions(){
  const season=Number($('subscriptionSeason').value||seasonNow()),q=$('subscriptionSearch').value.trim().toLowerCase();
  const list=athletes.filter(a=>athleteName(a).toLowerCase().includes(q));
+ const statsMonth=Number($('subscriptionStatsMonth').value||MONTHS[0].n);
+ const monthPaid=athletes.filter(a=>findSubscription(a.id,season,statsMonth)?.paid===true).length;
+ const monthUnpaid=Math.max(0,athletes.length-monthPaid);
+ $('subscriptionMonthTotal').textContent=athletes.length;
+ $('subscriptionMonthPaid').textContent=monthPaid;
+ $('subscriptionMonthUnpaid').textContent=monthUnpaid;
  let paidTotal=0,dueTotal=0;
  const headers=['الرياضي',...MONTHS.map(m=>m.s),'التأمين','الامتحان الأول','الامتحان الثاني'];
  const rows=list.map(a=>{
@@ -1712,6 +1724,7 @@ function wire(){
 
  $('insuranceSeason').addEventListener('change',renderInsurance);
  $('subscriptionSeason').addEventListener('change',renderSubscriptions);
+ $('subscriptionStatsMonth').addEventListener('change',renderSubscriptions);
  $('examSeason').addEventListener('change',renderExams);
 
  ['refreshRegistrations','refreshAthletes','refreshInsurance','refreshSubscriptions','refreshExams'].forEach(id=>$(id).addEventListener('click',loadAll));
@@ -1719,6 +1732,9 @@ function wire(){
 
 async function init(){
  ['insuranceSeason','subscriptionSeason','examSeason','competitionSeason'].forEach(id=>addSeasonOptions(id));
+ $('subscriptionStatsMonth').innerHTML=MONTHS.map(m=>`<option value="${m.n}">${m.s}</option>`).join('');
+ const currentMonth=new Date().getMonth()+1;
+ $('subscriptionStatsMonth').value=String(MONTHS.some(m=>m.n===currentMonth)?currentMonth:MONTHS[0].n);
  $('competitionSeason').value=String(seasonNow());
  $('competitionDate').value=localDateString();
  $('kimonoDate').value=localDateString();
