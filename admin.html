@@ -249,7 +249,7 @@ tr:last-child td{border-bottom:0}
 
 <section id="tab-insurance" class="tab panel hidden">
 <h2>متابعة التأمين وتحليل التحصيل</h2>
-<div class="notice">قيمة التأمين السنوي 1000 دج لكل رياضي. يعرض هذا القسم الرياضيين الذين دفعوا حقوق التأمين فقط في الموسم المحدد.</div>
+<div class="notice">قيمة التأمين السنوي 1000 دج لكل رياضي. لكل رياضي حالتان مستقلتان: حالة التأمين (مؤمن/غير مؤمن) وحالة دفع حقوق التأمين (مدفوع/غير مدفوع). تنتهي صلاحية التأمين بانتهاء الموسم في أوت.</div>
 <div class="toolbar">
 <select id="insuranceSeason"></select>
 <input id="insuranceSearch" placeholder="بحث بالاسم أو اللقب">
@@ -1271,13 +1271,14 @@ function renderInsurance(){
  <div class="analysis-card"><span>إجمالي التأمينات</span><strong>${money(total)}</strong><small>${athletes.length} رياضي</small></div>
  <div class="analysis-card"><span>نسبة التحصيل</span><strong>${percent}%</strong><small>من إجمالي المستحقات</small></div>`;
  const list=athletes.filter(a=>[a.full_name,a.guardian_name,a.birth_place].join(' ').toLowerCase().includes(q));
- $('insuranceTable').innerHTML=table(['الاسم','اللقب','تاريخ ومكان الازدياد','اسم الولي','حالة التأمين','الإجراء'],
+ $('insuranceTable').innerHTML=table(['الاسم','اللقب','تاريخ ومكان الازدياد','اسم الولي','حالة التأمين','حالة الدفع','الإجراء'],
  list.map(a=>{
-  const parts=String(a.full_name||'').trim().split(/\s+/),firstName=parts.shift()||'—',lastName=parts.join(' ')||'—';
+  const parts=String(a.full_name||'').trim().split(/\\s+/),firstName=parts.shift()||'—',lastName=parts.join(' ')||'—';
   const birthInfo=[a.date_of_birth||'',a.birth_place||''].filter(Boolean).join(' - ')||'—';
-  const record=insuranceRecord(a.id,season),insured=record&&String(record.status).toLowerCase()==='paid';
-  const statusButton=`<button class="smallbtn ${insured?'success':'danger'}" data-insurance-toggle="${esc(a.id)}" data-season="${season}">${insured?'مدفوع':'غير مدفوع'}</button>`;
-  return `<tr><td>${esc(firstName)}</td><td>${esc(lastName)}</td><td>${esc(birthInfo)}</td><td>${esc(a.guardian_name||'—')}</td><td>${statusButton}</td><td><button class="smallbtn" data-insurance-edit="${esc(a.id)}">تعديل المعلومات</button></td></tr>`;
+  const record=insuranceRecord(a.id,season),insured=record?.insured===true,paid=record&&String(record.status).toLowerCase()==='paid';
+  const insuredButton=`<button class="smallbtn ${insured?'success':'danger'}" data-insured-toggle="${esc(a.id)}" data-season="${season}">${insured?'مؤمن':'غير مؤمن'}</button>`;
+  const paymentButton=`<button class="smallbtn ${paid?'success':'danger'}" data-insurance-toggle="${esc(a.id)}" data-season="${season}">${paid?'مدفوع':'غير مدفوع'}</button>`;
+  return `<tr><td>${esc(firstName)}</td><td>${esc(lastName)}</td><td>${esc(birthInfo)}</td><td>${esc(a.guardian_name||'—')}</td><td>${insuredButton}</td><td>${paymentButton}</td><td><button class="smallbtn" data-insurance-edit="${esc(a.id)}">تعديل المعلومات</button></td></tr>`;
  }));
 }
 function openInsuranceEditModal(id){
@@ -1439,9 +1440,20 @@ async function toggleInsurance(athleteId,season){
  if(row){
   const next=String(row.status).toLowerCase()==='paid'?'unpaid':'paid';
   const {data,error}=await client.from('insurance').update({status:next,amount:INSURANCE_FEE}).eq('id',row.id).select('id');
-  if(error)throw error;if(!data?.length)throw new Error('لم يتم تحديث التأمين. تحقق من RLS.');
+  if(error)throw error;if(!data?.length)throw new Error('لم يتم تحديث حالة الدفع. تحقق من RLS.');
  }else{
-  const {data,error}=await client.from('insurance').insert({athlete_id:athleteId,insurance_year:season,status:'paid',amount:INSURANCE_FEE}).select('id');
+  const {data,error}=await client.from('insurance').insert({athlete_id:athleteId,insurance_year:season,status:'paid',insured:false,amount:INSURANCE_FEE}).select('id');
+  if(error)throw error;if(!data?.length)throw new Error('لم يتم إنشاء سجل التأمين.');
+ }
+ await loadAll();
+}
+async function toggleInsured(athleteId,season){
+ assertSeasonEditable(season);const row=insuranceRecord(athleteId,season);
+ if(row){
+  const {data,error}=await client.from('insurance').update({insured:row.insured!==true}).eq('id',row.id).select('id');
+  if(error)throw error;if(!data?.length)throw new Error('لم يتم تحديث حالة المؤمن. تحقق من RLS.');
+ }else{
+  const {data,error}=await client.from('insurance').insert({athlete_id:athleteId,insurance_year:season,status:'unpaid',insured:true,amount:INSURANCE_FEE}).select('id');
   if(error)throw error;if(!data?.length)throw new Error('لم يتم إنشاء سجل التأمين.');
  }
  await loadAll();
@@ -1575,6 +1587,7 @@ async function onClick(e){
    if(!confirm('حذف الرياضي؟ قد تمنع العلاقات المرتبطة الحذف.'))return;
    await deleteAndVerify('athletes',b.dataset.athleteDelete);await loadAll();
   }else if(b.dataset.insuranceEdit)openInsuranceEditModal(b.dataset.insuranceEdit);
+  else if(b.dataset.insuredToggle)await toggleInsured(b.dataset.insuredToggle,Number(b.dataset.season));
   else if(b.dataset.insuranceToggle)await toggleInsurance(b.dataset.insuranceToggle,Number(b.dataset.season));
   else if(b.dataset.subCreate){
    const season=Number(b.dataset.season),month=Number(b.dataset.month),year=Number(b.dataset.year);
