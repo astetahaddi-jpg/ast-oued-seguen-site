@@ -454,7 +454,7 @@ tr:last-child td{border-bottom:0}
 <h3>إدارة المشاركين</h3>
 <div class="grid"><div><label>المنافسة</label><select id="participantCompetition"></select></div><div><label>الفئة العمرية</label><select id="participantCategory"></select></div></div>
 <div class="toolbar"><input id="participantAthleteSearch" placeholder="بحث عن رياضي بالاسم"><select id="participantGender"><option value="all">كل الرياضيين (ذكور وإناث)</option><option value="ذكر">ذكور فقط</option><option value="أنثى">إناث فقط</option></select></div>
-<div class="notice">بعد اختيار الفئة العمرية يظهر جدول بجميع الرياضيين المنتمين إليها. اختر الرياضي من الجدول لإدخال وزن مشاركته.</div>
+<div class="notice">اختر الفئة العمرية لعرض أعداد الذكور والإناث وإجمالي رياضييها. يمكنك البحث والتصفية ثم إضافة الرياضيين إلى المنافسة، وتعديل وزن المشاركة مباشرة من جدول المشاركين المسجلين.</div><div id="participantCategoryStats" class="analysis-grid"></div>
 <div id="eligibleAthletesTable" class="tablewrap"></div>
 <form id="participantForm" class="hidden">
 <h4 id="selectedAthleteTitle">الرياضي المختار</h4>
@@ -466,7 +466,7 @@ tr:last-child td{border-bottom:0}
 <div class="toolbar"><button type="submit">إضافة الرياضي إلى المنافسة</button><button type="button" class="secondary" id="cancelParticipantSelection">إلغاء الاختيار</button></div>
 </form>
 <div id="participantMessage" aria-live="polite"></div>
-<h4>المشاركون المسجلون في المنافسة</h4><div id="participantsTable" class="tablewrap"></div>
+<div class="comp-inline" style="margin-top:18px"><h4 style="margin:0">المشاركون المسجلون في المنافسة حسب الفئة المختارة</h4><button type="button" class="success" id="exportCompetitionParticipantsExcel">تحميل قائمة المشاركين Excel</button></div><div id="participantsTable" class="tablewrap"></div>
 </div>
 <div id="resultsCard" class="comp-card comp-view comp-view-hidden"><h3>النتائج والتتويجات</h3><div class="grid"><div><label>المنافسة</label><select id="resultsCompetitionSelect"></select></div><div><label>تصفية النتائج حسب الفئة العمرية</label><select id="resultsCategoryFilter"><option value="all">كل الفئات</option></select></div></div><div id="resultsParticipantsTable" class="tablewrap"></div><h4>ترتيب الميداليات حسب الفئة والجنس</h4><div id="competitionMedalRanking"></div></div>
 </section>
@@ -1542,13 +1542,21 @@ function clearCompetitionForm(){$('competitionForm').reset();$('competitionId').
 async function saveCompetition(e){e.preventDefault();try{const id=$('competitionId').value;const y=Number($('competitionSeason').value);const payload={season_start_year:y,competition_name:$('competitionName').value.trim(),competition_type:$('competitionType').value,competition_level:$('competitionLevel').value,competition_date:$('competitionDate').value,location:$('competitionLocation').value.trim()||null,status:$('competitionStatus').value,notes:$('competitionNotes').value.trim()||null,updated_by:currentUser.id};if(!payload.competition_name)throw new Error('اكتب اسم المنافسة.');const q=id?client.from('competitions').update(payload).eq('id',id):client.from('competitions').insert({...payload,created_by:currentUser.id});const {error}=await q;if(error)throw error;clearCompetitionForm();await loadCompetitions();msg('competitionMessage','تم حفظ المنافسة بنجاح.');}catch(e){msg('competitionMessage','تعذر حفظ المنافسة: '+e.message,true);}}
 function updateEligibleAthletes(){
  const c=compCurrent();const host=$('eligibleAthletesTable');
- if(!c){host.innerHTML='<div class="empty">اختر المنافسة أولًا لعرض الرياضيين.</div>';return;}
+ if(!c){host.innerHTML='<div class="empty">اختر المنافسة أولًا لعرض الرياضيين.</div>';$('participantCategoryStats').innerHTML='';return;}
  const cat=$('participantCategory').value,gender=$('participantGender').value,search=($('participantAthleteSearch').value||'').trim().toLowerCase();
+ const categoryAthletes=athletes.filter(a=>compAutoCategory(a,c.season_start_year)===cat);
+ const maleCount=categoryAthletes.filter(a=>a.gender==='ذكر').length;
+ const femaleCount=categoryAthletes.filter(a=>a.gender==='أنثى').length;
+ const totalCount=categoryAthletes.length;
+ $('participantCategoryStats').innerHTML=`
+  <div class="analysis-card"><span>الذكور في الفئة</span><strong>${maleCount}</strong><small>رياضي</small></div>
+  <div class="analysis-card"><span>الإناث في الفئة</span><strong>${femaleCount}</strong><small>رياضية</small></div>
+  <div class="analysis-card"><span>إجمالي الفئة</span><strong>${totalCount}</strong><small>${esc(compCategory(cat)?.name||cat)}</small></div>`;
  const already=new Set(competitionParticipants.filter(p=>String(p.competition_id)===String(c.id)).map(p=>String(p.athlete_id)));
- const list=athletes.filter(a=>compAutoCategory(a,c.season_start_year)===cat&&(gender==='all'||a.gender===gender)&&(!search||athleteName(a).toLowerCase().includes(search)));
+ const list=categoryAthletes.filter(a=>(gender==='all'||a.gender===gender)&&(!search||athleteName(a).toLowerCase().includes(search)));
  const rows=list.map(a=>{const profile=competitionProfiles.find(x=>String(x.athlete_id)===String(a.id));const chosen=String(selectedCompetitionAthleteId)===String(a.id);const action=already.has(String(a.id))?'<span class="muted">مضاف للمنافسة</span>':`<button type="button" class="smallbtn pick-action ${chosen?'':'secondary'}" data-pick-athlete="${a.id}">${chosen?'تم الاختيار':'اختيار'}</button>`;return `<tr class="${chosen?'selected':''}"><td>${action}</td><td>${esc(athleteName(a))}</td><td>${esc(a.gender||'—')}</td><td>${esc(a.date_of_birth||'—')}</td><td>${compAge(a,c.season_start_year)??'—'}</td><td>${profile?.base_weight_kg??'—'}</td><td>${esc(a.status||'—')}</td></tr>`;});
  host.innerHTML=list.length?table(['اختيار','الاسم الكامل','الجنس','تاريخ الميلاد','العمر في الموسم','الوزن الأساسي','الحالة'],rows).replace('<table','<table class="athlete-pick-table"'):'';
- if(!list.length)host.innerHTML='<div class="empty">لا يوجد رياضيون في هذه الفئة وفق سنة بداية الموسم المحدد.</div>';
+ if(!list.length)host.innerHTML='<div class="empty">لا يوجد رياضيون مطابقون للفئة والفلاتر الحالية.</div>';
 }
 function selectCompetitionAthlete(id){selectedCompetitionAthleteId=String(id);const a=athletes.find(x=>String(x.id)===String(id));if(!a)return;const p=competitionProfiles.find(x=>String(x.athlete_id)===String(a.id));$('participantForm').classList.remove('hidden');$('selectedAthleteTitle').textContent='الرياضي المختار: '+athleteName(a);$('participantBaseWeight').value=p?.base_weight_kg??'';$('participantWeight').value='';compWeightClassOptions();updateEligibleAthletes();if(!p?.base_weight_kg)msg('participantMessage','لا يوجد وزن أساسي مسجل لهذا الرياضي. يمكنك إدخاله أو تركه فارغًا، لكن وزن المنافسة إلزامي.');else msg('participantMessage','أدخل وزن المشاركة ثم أضف الرياضي.');}
 function onParticipantAthleteChange(){if(selectedCompetitionAthleteId)selectCompetitionAthlete(selectedCompetitionAthleteId);}
@@ -1558,11 +1566,49 @@ async function addCompetitionParticipant(e){e.preventDefault();try{const c=compC
  const {error}=await client.from('competition_participants').insert(payload);if(error)throw error;
  selectedCompetitionAthleteId=null;$('participantForm').reset();$('participantForm').classList.add('hidden');await loadCompetitions();msg('participantMessage','تمت إضافة الرياضي إلى المنافسة.');
  }catch(e){msg('participantMessage','تعذرت إضافة المشارك: '+e.message,true);}}
-function renderCompetitionParticipants(){const cid=$('participantCompetition').value;const rows=competitionParticipants.filter(p=>String(p.competition_id)===String(cid));$('participantsTable').innerHTML=table(['الرياضي','الفئة','الجنس','الوزن الأساسي','وزن المنافسة','فئة الوزن','النتيجة','الميدالية','النشر','الإجراءات'],rows.map(p=>{const r=competitionResults.find(x=>String(x.participant_id)===String(p.id));const cat=compCategory(p.category_code)?.name||p.category_code;return `<tr><td>${esc(p.athlete_name_snapshot)}</td><td>${esc(cat)}</td><td>${esc(p.gender)}</td><td>${p.base_weight_snapshot_kg??'—'}</td><td>${p.competition_weight_kg}</td><td>${esc(p.weight_class_label||'—')}</td><td>${esc(r?.result_text||r?.rank||'—')}</td><td>${esc(r?.medal||'—')}</td><td>${r?.is_published?'منشور':'غير منشور'}</td><td><button class="smallbtn" data-comp-result="${p.id}">إدخال/تعديل نتيجة</button><button class="smallbtn danger" data-comp-participant-delete="${p.id}">حذف</button></td></tr>`;}));}
+function competitionWeightOptions(category,gender,current){
+ const options=competitionWeights.filter(w=>w.category_code===category&&w.gender===gender&&w.is_active!==false).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)).map(w=>w.weight_label);
+ if(current&&!options.includes(current))options.unshift(current);
+ return '<option value="">غير محدد</option>'+options.map(w=>`<option value="${esc(w)}" ${w===current?'selected':''}>${esc(w)}</option>`).join('');
+}
+function renderCompetitionParticipants(){
+ const cid=$('participantCompetition').value,category=$('participantCategory').value;
+ const rows=competitionParticipants.filter(p=>String(p.competition_id)===String(cid)&&p.category_code===category);
+ if(!rows.length){$('participantsTable').innerHTML='<div class="empty">لا يوجد مشاركون مسجلون في هذه الفئة ضمن المنافسة المختارة.</div>';return;}
+ $('participantsTable').innerHTML=table(['الرياضي','الجنس','الوزن الأساسي','وزن المشاركة (كغ)','فئة الوزن','النتيجة','الميدالية','النشر','الإجراءات'],rows.map(p=>{
+  const r=competitionResults.find(x=>String(x.participant_id)===String(p.id));
+  const weightClassOptions=competitionWeightOptions(p.category_code,p.gender,p.weight_class_label||'');
+  return `<tr><td>${esc(p.athlete_name_snapshot)}</td><td>${esc(p.gender)}</td><td>${p.base_weight_snapshot_kg??'—'}</td><td><input aria-label="وزن مشاركة ${esc(p.athlete_name_snapshot)}" type="number" min="1" step="0.1" value="${esc(p.competition_weight_kg)}" data-comp-weight-input="${p.id}" style="min-width:85px;width:95px"></td><td><select data-comp-weight-class="${p.id}" style="min-width:110px">${weightClassOptions}</select></td><td>${esc(r?.result_text||r?.rank||'—')}</td><td>${esc(r?.medal||'—')}</td><td>${r?.is_published?'منشور':'غير منشور'}</td><td><button type="button" class="smallbtn success" data-comp-weight-save="${p.id}">حفظ الوزن</button><button type="button" class="smallbtn" data-comp-result="${p.id}">النتيجة</button><button type="button" class="smallbtn danger" data-comp-participant-delete="${p.id}">حذف</button></td></tr>`;
+ }));
+}
+async function saveCompetitionParticipantWeight(id){
+ const p=competitionParticipants.find(x=>String(x.id)===String(id));if(!p)throw new Error('لم يتم العثور على المشارك.');
+ const input=document.querySelector(`[data-comp-weight-input="${id}"]`),classSelect=document.querySelector(`[data-comp-weight-class="${id}"]`);
+ const weight=Number(input?.value);if(!Number.isFinite(weight)||weight<=0)throw new Error('أدخل وزن مشاركة صحيحاً أكبر من صفر.');
+ const {data,error}=await client.from('competition_participants').update({competition_weight_kg:weight,weight_class_label:classSelect?.value||null}).eq('id',id).select('id');
+ if(error)throw error;if(!data?.length)throw new Error('لم يتم حفظ الوزن. تحقق من صلاحيات قاعدة البيانات.');
+ await loadCompetitions();msg('participantMessage','تم تحديث وزن المشارك وفئة وزنه بنجاح.');
+}
+function exportCompetitionParticipantsExcel(){
+ if(!window.XLSX){globalMsg('تعذر تحميل أداة Excel. تحقق من اتصال الإنترنت.',true);return;}
+ const c=compCurrent();if(!c){globalMsg('اختر المنافسة أولاً.',true);return;}
+ const category=$('participantCategory').value,catName=compCategory(category)?.name||category;
+ const rows=competitionParticipants.filter(p=>String(p.competition_id)===String(c.id)&&p.category_code===category);
+ if(!rows.length){globalMsg('لا يوجد مشاركون في الفئة المختارة لتصديرهم.',true);return;}
+ const male=rows.filter(p=>p.gender==='ذكر').length,female=rows.filter(p=>p.gender==='أنثى').length;
+ const summary=[{'المنافسة':c.competition_name,'الفئة العمرية':catName,'عدد الذكور':male,'عدد الإناث':female,'المجموع':rows.length,'تاريخ المنافسة':c.competition_date,'المكان':c.location||''}];
+ const data=rows.map(p=>{const result=competitionResults.find(r=>String(r.participant_id)===String(p.id));return {'الاسم الكامل':p.athlete_name_snapshot||'','الجنس':p.gender||'','الفئة العمرية':catName,'الوزن الأساسي (كغ)':p.base_weight_snapshot_kg??'','وزن المشاركة (كغ)':Number(p.competition_weight_kg),'فئة الوزن':p.weight_class_label||'','النتيجة':result?.result_text||result?.rank||'','الميدالية':result?.medal||'','حالة النشر':result?.is_published?'منشور':'غير منشور'};});
+ const wb=XLSX.utils.book_new(),wsSummary=XLSX.utils.json_to_sheet(summary),wsData=XLSX.utils.json_to_sheet(data);
+ wsSummary['!cols']=Object.keys(summary[0]).map(k=>({wch:Math.max(16,k.length+5)}));
+ wsData['!cols']=Object.keys(data[0]).map(k=>({wch:Math.max(16,k.length+5)}));
+ XLSX.utils.book_append_sheet(wb,wsSummary,'ملخص الفئة');XLSX.utils.book_append_sheet(wb,wsData,'المشاركون');
+ const safeName=String(c.competition_name||'Competition').replace(/[\\/:*?"<>|]/g,'-').slice(0,40);
+ XLSX.writeFile(wb,`AST_${safeName}_${category}.xlsx`);
+}
 function renderCompetitionResults(){const cid=$('resultsCompetitionSelect').value,cat=$('resultsCategoryFilter').value;const rows=competitionParticipants.filter(p=>String(p.competition_id)===String(cid)&&(cat==='all'||p.category_code===cat));$('resultsParticipantsTable').innerHTML=table(['الرياضي','الفئة','الجنس','وزن المشاركة','المركز','الميدالية','حالة النشر','الإجراء'],rows.map(p=>{const r=competitionResults.find(x=>String(x.participant_id)===String(p.id));return `<tr><td>${esc(p.athlete_name_snapshot)}</td><td>${esc(compCategory(p.category_code)?.name||p.category_code)}</td><td>${esc(p.gender)}</td><td>${p.competition_weight_kg}</td><td>${r?.rank??'—'}</td><td>${esc(r?.medal||'—')}</td><td>${r?.is_published?'منشور':'غير منشور'}</td><td><button class="smallbtn" data-comp-result="${p.id}">إدخال / تعديل النتيجة</button></td></tr>`;}));if(!rows.length)$('resultsParticipantsTable').innerHTML='<div class="empty">لا توجد مشاركات لهذه الفئة في المنافسة المختارة.</div>'; }
 async function editCompetitionResult(participantId){const p=competitionParticipants.find(x=>String(x.id)===String(participantId));if(!p)return;const old=competitionResults.find(x=>String(x.participant_id)===String(participantId));const rank=prompt('المركز (اتركه فارغًا إن لم يوجد):',old?.rank??'');if(rank===null)return;const medal=prompt('الميدالية: ذهبية / فضية / برونزية / بدون ميدالية',old?.medal||'بدون ميدالية');if(medal===null)return;if(!['ذهبية','فضية','برونزية','بدون ميدالية'].includes(medal))throw new Error('نوع الميدالية غير صحيح.');const result_text=prompt('وصف النتيجة أو الملاحظة الرياضية:',old?.result_text||'');if(result_text===null)return;const publish=confirm('هل تريد نشر هذه النتيجة في صفحة تتويجات النادي العامة؟\nموافق = نشر، إلغاء = حفظ دون نشر');const payload={participant_id:p.id,rank:rank.trim()?Number(rank):null,medal,result_text:result_text.trim()||null,is_published:publish,updated_by:currentUser.id};const q=old?client.from('competition_results').update(payload).eq('id',old.id):client.from('competition_results').insert(payload);const {error}=await q;if(error)throw error;await loadCompetitions();globalMsg('تم حفظ النتيجة'+(publish?' ونشرها في سجل التتويجات.':' دون نشرها.') );}
 function renderCompetitionRanking(){const winners=competitionResults.filter(r=>r.medal&&r.medal!=='بدون ميدالية');const groups={};winners.forEach(r=>{const k=`${r.season_start_year}|${r.category_code}|${r.gender}`;(groups[k]??=[]).push(r);});const html=Object.entries(groups).sort((a,b)=>b[0].localeCompare(a[0])).map(([k,rs])=>{const [y,cat,g]=k.split('|');const medalOrder={'ذهبية':0,'فضية':1,'برونزية':2};rs.sort((a,b)=>medalOrder[a.medal]-medalOrder[b.medal]||Number(a.rank||999)-Number(b.rank||999));return `<div class="comp-card"><strong>${seasonLabel(y)} · ${esc(compCategory(cat)?.name||cat)} · ${esc(g)}</strong><div>${rs.map(r=>`<p>${r.medal==='ذهبية'?'🥇':r.medal==='فضية'?'🥈':'🥉'} ${esc(r.athlete_name_snapshot)} — ${esc(r.medal)} — ${esc(r.competition_name_snapshot)} (${esc(r.competition_date_snapshot)})</p>`).join('')}</div></div>`;}).join('');$('competitionMedalRanking').innerHTML=html||'<div class="empty">لا توجد ميداليات مسجلة بعد.</div>';}
-async function handleCompetitionClick(e){const b=e.target.closest('button');if(!b)return;try{if(b.dataset.pickAthlete)selectCompetitionAthlete(b.dataset.pickAthlete);else if(b.dataset.compEdit)editCompetition(b.dataset.compEdit);else if(b.dataset.compSelect){$('participantCompetition').value=b.dataset.compSelect;$('competitionsSubmenu').classList.remove('hidden');$('competitionsMenuToggle').setAttribute('aria-expanded','true');document.querySelectorAll('.comp-subbtn').forEach(x=>x.classList.toggle('active',x.dataset.compView==='participantsCard'));document.querySelectorAll('.comp-view').forEach(x=>x.classList.toggle('comp-view-hidden',x.id!=='participantsCard'));$('participantCompetition').dispatchEvent(new Event('change'));}else if(b.dataset.compDelete){if(!confirm('حذف المنافسة وجميع المشاركات والنتائج المرتبطة بها؟'))return;const {error}=await client.from('competitions').delete().eq('id',b.dataset.compDelete);if(error)throw error;await loadCompetitions();}else if(b.dataset.compResult)await editCompetitionResult(b.dataset.compResult);else if(b.dataset.compParticipantDelete){if(!confirm('حذف مشاركة الرياضي ونتيجتها المرتبطة بها؟'))return;const {error}=await client.from('competition_participants').delete().eq('id',b.dataset.compParticipantDelete);if(error)throw error;await loadCompetitions();}}catch(e){globalMsg('تعذرت العملية: '+e.message,true);}}
+async function handleCompetitionClick(e){const b=e.target.closest('button');if(!b)return;try{if(b.dataset.compWeightSave)await saveCompetitionParticipantWeight(b.dataset.compWeightSave);else if(b.dataset.pickAthlete)selectCompetitionAthlete(b.dataset.pickAthlete);else if(b.dataset.compEdit)editCompetition(b.dataset.compEdit);else if(b.dataset.compSelect){$('participantCompetition').value=b.dataset.compSelect;$('competitionsSubmenu').classList.remove('hidden');$('competitionsMenuToggle').setAttribute('aria-expanded','true');document.querySelectorAll('.comp-subbtn').forEach(x=>x.classList.toggle('active',x.dataset.compView==='participantsCard'));document.querySelectorAll('.comp-view').forEach(x=>x.classList.toggle('comp-view-hidden',x.id!=='participantsCard'));$('participantCompetition').dispatchEvent(new Event('change'));}else if(b.dataset.compDelete){if(!confirm('حذف المنافسة وجميع المشاركات والنتائج المرتبطة بها؟'))return;const {error}=await client.from('competitions').delete().eq('id',b.dataset.compDelete);if(error)throw error;await loadCompetitions();}else if(b.dataset.compResult)await editCompetitionResult(b.dataset.compResult);else if(b.dataset.compParticipantDelete){if(!confirm('حذف مشاركة الرياضي ونتيجتها المرتبطة بها؟'))return;const {error}=await client.from('competition_participants').delete().eq('id',b.dataset.compParticipantDelete);if(error)throw error;await loadCompetitions();}}catch(e){globalMsg('تعذرت العملية: '+e.message,true);}}
 
 /* -------------------------
    أحداث أزرار لوحة الإدارة
@@ -1709,10 +1755,11 @@ function wire(){
  $('competitionForm').addEventListener('submit',saveCompetition);
  $('competitionCancel').addEventListener('click',clearCompetitionForm);
  $('competitionRefresh').addEventListener('click',loadCompetitions);
+ $('exportCompetitionParticipantsExcel').addEventListener('click',exportCompetitionParticipantsExcel);
  $('competitionFilterSeason').addEventListener('change',renderCompetitions);
  $('competitionFilterStatus').addEventListener('change',renderCompetitions);
  $('participantCompetition').addEventListener('change',()=>{selectedCompetitionAthleteId=null;$('participantForm').classList.add('hidden');updateEligibleAthletes();renderCompetitionParticipants();renderCompetitionResults();});
- $('participantCategory').addEventListener('change',()=>{selectedCompetitionAthleteId=null;$('participantForm').classList.add('hidden');compWeightClassOptions();updateEligibleAthletes();});
+ $('participantCategory').addEventListener('change',()=>{selectedCompetitionAthleteId=null;$('participantForm').classList.add('hidden');compWeightClassOptions();updateEligibleAthletes();renderCompetitionParticipants();});
  $('participantGender').addEventListener('change',updateEligibleAthletes);
  $('participantAthleteSearch').addEventListener('input',updateEligibleAthletes);
  $('resultsCategoryFilter').addEventListener('change',renderCompetitionResults);
