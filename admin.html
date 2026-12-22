@@ -8,7 +8,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <style>
@@ -527,7 +527,9 @@ const KIMONO_PRICES={
 };
 
 const $=id=>document.getElementById(id);
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const client=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const loginForm=$('loginForm');
+if(loginForm)loginForm.addEventListener('submit',e=>{if(!client){e.preventDefault();const box=$('loginMessage');if(box)box.textContent='تعذر تحميل خدمة تسجيل الدخول. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.';return;}onLogin(e);});
 
 let currentUser=null;
 let athletes=[],groups=[],registrations=[],insuranceRows=[];
@@ -1736,7 +1738,6 @@ function wire(){
    }
   });
  });
- $('loginForm').addEventListener('submit',onLogin);
  $('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();setLoggedIn(null);});
  $('athleteForm').addEventListener('submit',saveAthlete);
  $('athleteCancelEdit').addEventListener('click',()=>{clearAthleteForm();msg('athleteMessage','');});
@@ -1826,6 +1827,7 @@ function wire(){
 }
 
 async function init(){
+ if(!client){const box=$('loginMessage');if(box)box.textContent='تعذر تحميل خدمة تسجيل الدخول. أعد تحميل الصفحة أو جرّب اتصالًا آخر بالإنترنت.';return;}
  ['insuranceSeason','subscriptionSeason','examSeason','competitionSeason'].forEach(id=>addSeasonOptions(id));
  $('subscriptionStatsMonth').innerHTML=MONTHS.map(m=>`<option value="${m.n}">${m.s}</option>`).join('');
  const currentMonth=new Date().getMonth()+1;
