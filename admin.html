@@ -1399,18 +1399,51 @@ function renderExams(){
  <td>${esc(r.exam_date||'—')}</td><td>${esc(r.belt_before||'—')}</td><td>${esc(r.belt_after||'—')}</td>
  <td>${esc(r.result||'—')}</td><td>${esc(r.notes||'—')}</td><td><button class="smallbtn danger" data-exam-delete="${esc(r.id)}">حذف</button></td></tr>`));
 }
+function athleteRegistrationDate(a){
+ // تاريخ إنشاء سجل الرياضي هو المرجع، مع دعم حقل تاريخ التسجيل إن وجد.
+ return a?.created_at||a?.registration_date||null;
+}
+function sortAthletesBySeniority(list){
+ return [...list].sort((a,b)=>{
+  const da=athleteRegistrationDate(a),db=athleteRegistrationDate(b);
+  const ta=da?Date.parse(da):Number.POSITIVE_INFINITY;
+  const tb=db?Date.parse(db):Number.POSITIVE_INFINITY;
+  if(ta!==tb)return ta-tb;
+  return String(a.id||'').localeCompare(String(b.id||''));
+ });
+}
 function renderGroups(){
  $('groupsTable').innerHTML=table(['اسم المجموعة','أصغر عمر','أكبر عمر','عدد الرياضيين','التفاصيل'],
- groups.map(g=>`<tr><td>${esc(g.name||'—')}</td><td>${esc(g.min_age??'—')}</td><td>${esc(g.max_age??'—')}</td>
- <td>${athletes.filter(a=>String(a.group_id)===String(g.id)).length}</td>
- <td><button class="smallbtn secondary" data-group-view="${esc(g.id)}">عرض الرياضيين</button></td></tr>`));
+ groups.map(g=>\`<tr><td>\${esc(g.name||'—')}</td><td>\${esc(g.min_age??'—')}</td><td>\${esc(g.max_age??'—')}</td>
+ <td>\${athletes.filter(a=>String(a.group_id)===String(g.id)).length}</td>
+ <td><button class="smallbtn secondary" data-group-view="\${esc(g.id)}">عرض الرياضيين</button></td></tr>\`));
 }
 function showGroupAthletes(id){
- const g=groups.find(x=>String(x.id)===String(id)),list=athletes.filter(a=>String(a.group_id)===String(id));
+ const g=groups.find(x=>String(x.id)===String(id));
+ const list=sortAthletesBySeniority(athletes.filter(a=>String(a.group_id)===String(id)));
  const old=$('groupDetails');if(old)old.remove();
  const box=document.createElement('div');box.id='groupDetails';box.className='panel';
- box.innerHTML=`<h3>${esc(g?.name||'المجموعة')}</h3>`+table(['الاسم الكامل','تاريخ الميلاد','العمر'],list.map(a=>`<tr><td>${esc(athleteName(a))}</td><td>${esc(a.date_of_birth||'—')}</td><td>${esc(ageFromDob(a.date_of_birth))}</td></tr>`));
+ const rows=list.map((a,i)=>\`<tr><td><strong>\${i+1}</strong></td><td>\${esc(athleteName(a))}</td><td>\${esc(athleteRegistrationDate(a)?String(athleteRegistrationDate(a)).slice(0,10):'غير متوفر')}</td><td>\${esc(a.date_of_birth||'—')}</td><td>\${esc(ageFromDob(a.date_of_birth))}</td></tr>\`);
+ box.innerHTML=\`<div class="toolbar" style="justify-content:space-between"><div><h3 style="margin:0">\${esc(g?.name||'المجموعة')}</h3><div class="notice">عدد الرياضيين: \${list.length} · الترتيب من الأقدم تسجيلًا إلى الأحدث.</div></div><button type="button" class="success" data-group-export="\${esc(id)}">تحميل Excel للمجموعة</button></div>\`+
+ table(['الرقم','الاسم الكامل','تاريخ التسجيل','تاريخ الميلاد','العمر'],rows);
  $('groupsTable').after(box);
+}
+function exportGroupAthletesExcel(id){
+ const g=groups.find(x=>String(x.id)===String(id));
+ const list=sortAthletesBySeniority(athletes.filter(a=>String(a.group_id)===String(id)));
+ if(!list.length){alert('لا يوجد رياضيون في هذه المجموعة لتصديرهم.');return;}
+ if(typeof XLSX==='undefined')throw new Error('مكتبة Excel غير متاحة. أعد تحميل الصفحة ثم حاول مجددًا.');
+ const data=list.map((a,i)=>({
+  'الرقم':i+1,'الاسم الكامل':athleteName(a),
+  'تاريخ التسجيل':athleteRegistrationDate(a)?String(athleteRegistrationDate(a)).slice(0,10):'غير متوفر',
+  'تاريخ الميلاد':a.date_of_birth||'','العمر':ageFromDob(a.date_of_birth)
+ }));
+ const ws=XLSX.utils.json_to_sheet(data,{header:['الرقم','الاسم الكامل','تاريخ التسجيل','تاريخ الميلاد','العمر']});
+ ws['!cols']=[{wch:9},{wch:30},{wch:18},{wch:18},{wch:10}];
+ ws['!views']=[{rightToLeft:true}];
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,ws,(g?.name||'المجموعة').slice(0,31));
+ XLSX.writeFile(wb,\`AST_\${(g?.name||'Group').replace(/[\\\\/:*?"<>|]/g,'_')}_Athletes.xlsx\`);
 }
 
 /* -------------------------
@@ -1424,7 +1457,7 @@ async function acceptRegistration(id){
  const r=registrations.find(x=>String(x.id)===String(id));if(!r)throw new Error('لم يتم العثور على طلب التسجيل.');
  const full=String(r.full_name||'').trim().replace(/\s+/g,' ');if(!full)throw new Error('اسم الرياضي غير موجود.');
  if(athletes.some(a=>normalizeName(a.full_name)===normalizeName(full)))throw new Error('هذا الاسم موجود مسبقًا في قائمة الرياضيين. لم تتم إضافة سجل مكرر.');
- const payload={full_name:full,date_of_birth:r.date_of_birth||null,birth_place:r.birth_place||null,gender:r.gender||null,guardian_name:r.guardian_name||r.father_name||null,guardian_phone:r.guardian_phone||null,father_name:r.father_name||null,belt:r.belt||null,status:'active',practiced_before:r.practiced_before===true,residence:r.residence||null,group_id:r.requested_group_id||null};
+ const payload={full_name:full,date_of_birth:r.date_of_birth||null,birth_place:r.birth_place||null,gender:r.gender||null,guardian_name:r.guardian_name||r.father_name||null,guardian_phone:r.guardian_phone||null,father_name:r.father_name||null,belt:r.belt||null,status:'active',practiced_before:r.practiced_before===true,residence:r.residence||null,group_id:r.requested_group_id||null,created_at:r.created_at||new Date().toISOString()};
  const {data:newAthlete,error:ae}=await client.from('athletes').insert(payload).select('id').single();
  if(ae)throw new Error('تعذر إنشاء الرياضي: '+ae.message);
  const season=seasonNow();
@@ -1655,6 +1688,7 @@ async function onClick(e){
    if(!confirm('حذف سجل نتيجة الاختبار؟'))return;
    await deleteAndVerify('exams',b.dataset.examDelete);await loadAll();
   }else if(b.dataset.groupView)showGroupAthletes(b.dataset.groupView);
+  else if(b.dataset.groupExport)exportGroupAthletesExcel(b.dataset.groupExport);
   else if(b.dataset.codeCopy)await copyCode(b.dataset.codeCopy);
   else if(b.dataset.codeRegenerate){
    const id=b.dataset.codeRegenerate,athlete=athletes.find(a=>String(a.id)===String(id));
