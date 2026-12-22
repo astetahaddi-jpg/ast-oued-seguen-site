@@ -1414,17 +1414,17 @@ function sortAthletesBySeniority(list){
 }
 function renderGroups(){
  $('groupsTable').innerHTML=table(['اسم المجموعة','أصغر عمر','أكبر عمر','عدد الرياضيين','التفاصيل'],
- groups.map(g=>\`<tr><td>\${esc(g.name||'—')}</td><td>\${esc(g.min_age??'—')}</td><td>\${esc(g.max_age??'—')}</td>
- <td>\${athletes.filter(a=>String(a.group_id)===String(g.id)).length}</td>
- <td><button class="smallbtn secondary" data-group-view="\${esc(g.id)}">عرض الرياضيين</button></td></tr>\`));
+ groups.map(g=>`<tr><td>${esc(g.name||'—')}</td><td>${esc(g.min_age??'—')}</td><td>${esc(g.max_age??'—')}</td>
+ <td>${athletes.filter(a=>String(a.group_id)===String(g.id)).length}</td>
+ <td><button class="smallbtn secondary" data-group-view="${esc(g.id)}">عرض الرياضيين</button></td></tr>`));
 }
 function showGroupAthletes(id){
  const g=groups.find(x=>String(x.id)===String(id));
  const list=sortAthletesBySeniority(athletes.filter(a=>String(a.group_id)===String(id)));
  const old=$('groupDetails');if(old)old.remove();
  const box=document.createElement('div');box.id='groupDetails';box.className='panel';
- const rows=list.map((a,i)=>\`<tr><td><strong>\${i+1}</strong></td><td>\${esc(athleteName(a))}</td><td>\${esc(athleteRegistrationDate(a)?String(athleteRegistrationDate(a)).slice(0,10):'غير متوفر')}</td><td>\${esc(a.date_of_birth||'—')}</td><td>\${esc(ageFromDob(a.date_of_birth))}</td></tr>\`);
- box.innerHTML=\`<div class="toolbar" style="justify-content:space-between"><div><h3 style="margin:0">\${esc(g?.name||'المجموعة')}</h3><div class="notice">عدد الرياضيين: \${list.length} · الترتيب من الأقدم تسجيلًا إلى الأحدث.</div></div><button type="button" class="success" data-group-export="\${esc(id)}">تحميل Excel للمجموعة</button></div>\`+
+ const rows=list.map((a,i)=>`<tr><td><strong>${i+1}</strong></td><td>${esc(athleteName(a))}</td><td>${esc(athleteRegistrationDate(a)?String(athleteRegistrationDate(a)).slice(0,10):'غير متوفر')}</td><td>${esc(a.date_of_birth||'—')}</td><td>${esc(ageFromDob(a.date_of_birth))}</td></tr>`);
+ box.innerHTML=`<div class="toolbar" style="justify-content:space-between"><div><h3 style="margin:0">${esc(g?.name||'المجموعة')}</h3><div class="notice">عدد الرياضيين: ${list.length} · الترتيب من الأقدم تسجيلًا إلى الأحدث.</div></div><button type="button" class="success" data-group-export="${esc(id)}">تحميل Excel للمجموعة</button></div>`+
  table(['الرقم','الاسم الكامل','تاريخ التسجيل','تاريخ الميلاد','العمر'],rows);
  $('groupsTable').after(box);
 }
@@ -1443,9 +1443,8 @@ function exportGroupAthletesExcel(id){
  ws['!views']=[{rightToLeft:true}];
  const wb=XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(wb,ws,(g?.name||'المجموعة').slice(0,31));
- XLSX.writeFile(wb,\`AST_\${(g?.name||'Group').replace(/[\\\\/:*?"<>|]/g,'_')}_Athletes.xlsx\`);
+ XLSX.writeFile(wb,'AST_'+(g?.name||'Group').replace(/[/:*?"<>|]/g,'_')+'_Athletes.xlsx');
 }
-
 /* -------------------------
    أدوات قاعدة البيانات والطلبات
 ------------------------- */
